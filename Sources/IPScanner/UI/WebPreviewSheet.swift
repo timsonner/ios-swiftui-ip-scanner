@@ -21,6 +21,8 @@ struct WebPreviewSheet: View {
                 if isLoading {
                     ProgressView("Loading page info")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityLabel("Loading page info")
+                        .accessibilityValue("In progress")
                 } else if let pageInfo {
                     VStack(spacing: 0) {
                         Picker("Section", selection: $selectedTab) {
@@ -30,6 +32,8 @@ struct WebPreviewSheet: View {
                         }
                         .pickerStyle(.segmented)
                         .padding()
+                        .accessibilityLabel("Web preview section")
+                        .accessibilityValue(webPreviewSectionName)
 
                         switch selectedTab {
                         case 1:
@@ -53,6 +57,8 @@ struct WebPreviewSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityLabel("Done")
+                        .accessibilityValue("Closes web preview")
                 }
             }
             .task {
@@ -68,6 +74,8 @@ struct WebPreviewSheet: View {
         #if canImport(WebKit) && os(iOS)
         LocalWebView(url: pageInfo.url)
             .ignoresSafeArea(edges: .bottom)
+            .accessibilityLabel("Web page preview")
+            .accessibilityValue(pageInfo.url.absoluteString)
         #else
         ContentUnavailableView("Preview on iOS", systemImage: "iphone")
         #endif
@@ -78,6 +86,8 @@ struct WebPreviewSheet: View {
             if pageInfo.headers.isEmpty {
                 Text("No response headers were returned.")
                     .foregroundStyle(.secondary)
+                    .accessibilityLabel("Response headers")
+                    .accessibilityValue("None returned")
             } else {
                 ForEach(pageInfo.headers, id: \.self) { line in
                     VStack(alignment: .leading, spacing: 4) {
@@ -88,6 +98,9 @@ struct WebPreviewSheet: View {
                             .font(.body)
                             .textSelection(.enabled)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Header \(line.name)")
+                    .accessibilityValue(line.value)
                 }
             }
         }
@@ -96,10 +109,27 @@ struct WebPreviewSheet: View {
     private func detailsTab(pageInfo: LocalWebPageInfo) -> some View {
         List {
             LabeledContent("URL", value: pageInfo.url.absoluteString)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Page URL")
+                .accessibilityValue(pageInfo.url.absoluteString)
             LabeledContent("Status", value: statusText(for: pageInfo.statusCode))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("HTTP status code")
+                .accessibilityValue(statusText(for: pageInfo.statusCode))
             if let title = pageInfo.title, !title.isEmpty {
                 LabeledContent("Title", value: title)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Page title")
+                    .accessibilityValue(title)
             }
+        }
+    }
+
+    private var webPreviewSectionName: String {
+        switch selectedTab {
+        case 1: return "Headers"
+        case 2: return "Details"
+        default: return "Preview"
         }
     }
 

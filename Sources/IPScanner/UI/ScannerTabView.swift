@@ -15,19 +15,27 @@ struct ScannerTabView: View {
                     HStack {
                         Label(model.activeSubnetLabel, systemImage: "antenna.radiowaves.left.and.right")
                             .font(.subheadline.weight(.medium))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Detected subnet")
+                            .accessibilityValue(model.activeSubnetLabel)
                         Spacer()
                         Button("Detect") {
                             model.refreshDetectedSubnet()
                         }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("Detect subnet")
+                        .accessibilityValue("Refreshes from active network interface")
                     }
-                    .accessibilityElement(children: .combine)
 
                     TextField("Custom CIDR (optional)", text: $model.customCIDR)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.asciiCapable)
                         .onSubmit { model.validateSubnet() }
+                        .accessibilityLabel("Custom CIDR")
+                        .accessibilityValue(
+                            model.customCIDR.isEmpty ? "Not set" : model.customCIDR
+                        )
 
                     if let error = model.subnetError {
                         Text(error)
@@ -59,6 +67,8 @@ struct ScannerTabView: View {
                         } label: {
                             Label("Stop scan", systemImage: "stop.fill")
                         }
+                        .accessibilityLabel("Stop scan")
+                        .accessibilityValue("Stops the current scan")
                     } else {
                         Button {
                             scanStartFeedback.toggle()
@@ -68,6 +78,12 @@ struct ScannerTabView: View {
                         }
                         .disabled(model.pathObserver.connectionKind == .offline)
                         .sensoryFeedback(.start, trigger: scanStartFeedback)
+                        .accessibilityLabel("Start scan")
+                        .accessibilityValue(
+                            model.pathObserver.connectionKind == .offline
+                                ? "Unavailable while offline"
+                                : "Starts scanning \(model.activeSubnetLabel)"
+                        )
                     }
                 }
 
@@ -100,11 +116,15 @@ struct ScannerTabView: View {
                 if !model.scanner.hosts.isEmpty || model.scanner.isScanning {
                     Section {
                         TextField("Search hosts", text: $model.searchText)
+                            .accessibilityLabel("Search hosts")
+                            .accessibilityValue(model.searchText.isEmpty ? "No filter" : model.searchText)
                         Picker("Filter", selection: $model.hostFilter) {
                             ForEach(HostFilter.allCases, id: \.self) { filter in
                                 Text(filterLabel(filter)).tag(filter)
                             }
                         }
+                        .accessibilityLabel("Host filter")
+                        .accessibilityValue(filterLabel(model.hostFilter))
                     }
 
                     Section {
@@ -118,11 +138,9 @@ struct ScannerTabView: View {
                             }
                         }
                     } header: {
-                        Text(HostFormatting.scanSummaryLine(
-                            hostCount: model.scanner.hosts.count,
-                            durationSeconds: model.lastScanDuration,
-                            subnet: model.activeSubnetLabel
-                        ))
+                        Text(scanSummaryHeader)
+                            .accessibilityLabel("Scan summary")
+                            .accessibilityValue(scanSummaryHeader)
                     }
                 }
             }
@@ -144,6 +162,11 @@ struct ScannerTabView: View {
                     }
                     .disabled(model.scanner.isScanning)
                     .accessibilityLabel("Rescan")
+                    .accessibilityValue(
+                        model.scanner.isScanning
+                            ? "Unavailable while scanning"
+                            : "Starts a new scan of \(model.activeSubnetLabel)"
+                    )
                 }
             }
             .navigationDestination(for: HostRecord.self) { host in
@@ -222,6 +245,18 @@ struct HostRowView: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(host.hostname ?? host.ip)
+        .accessibilityValue(hostAccessibilityValue)
+    }
+
+    private var hostAccessibilityValue: String {
+        var parts: [String] = []
+        if host.hostname != nil {
+            parts.append("IP \(host.ip)")
+        }
+        parts.append(HostFormatting.openPortsSummary(ports: host.openPorts))
+        parts.append("Latency \(HostFormatting.latencyBadge(milliseconds: host.latencyMilliseconds))")
+        return parts.joined(separator: ", ")
     }
 
     private var serviceIcon: String {

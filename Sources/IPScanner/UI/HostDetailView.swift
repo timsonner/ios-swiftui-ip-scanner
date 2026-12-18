@@ -37,22 +37,43 @@ struct HostDetailView: View {
         List {
             Section("Host") {
                 LabeledContent("IP", value: host.ip)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("IP address")
+                    .accessibilityValue(host.ip)
                 if let hostname = host.hostname, !hostname.isEmpty {
                     LabeledContent("Name", value: hostname)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Hostname")
+                        .accessibilityValue(hostname)
                 }
                 LabeledContent("Latency", value: HostFormatting.latencyBadge(milliseconds: host.latencyMilliseconds))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Latency")
+                    .accessibilityValue(HostFormatting.latencyBadge(milliseconds: host.latencyMilliseconds))
             }
 
             Section("Network") {
                 LabeledContent("Scan subnet", value: context.subnetCIDR)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Scan subnet")
+                    .accessibilityValue(context.subnetCIDR)
                 if let interfaceName = context.interfaceName {
                     LabeledContent("Interface", value: interfaceName)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Network interface")
+                        .accessibilityValue(interfaceName)
                 }
                 if let networkAddress = context.networkAddress {
                     LabeledContent("Network", value: networkAddress)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Network address")
+                        .accessibilityValue(networkAddress)
                 }
                 if let interfaceCIDR = context.interfaceCIDR {
                     LabeledContent("Interface CIDR", value: interfaceCIDR)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Interface CIDR")
+                        .accessibilityValue(interfaceCIDR)
                 }
             }
 
@@ -66,7 +87,9 @@ struct HostDetailView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Bonjour service")
+                        .accessibilityValue("\(service.name), type \(service.type)")
                     }
                 }
             }
@@ -78,13 +101,16 @@ struct HostDetailView: View {
                     } label: {
                         Label("Open web preview", systemImage: "safari")
                     }
-                    .accessibilityHint("Shows a live preview and HTTP response details when port 80 or 443 is open.")
+                    .accessibilityLabel("Open web preview")
+                    .accessibilityValue(webPreviewAccessibilityValue)
                 }
             }
 
             Section("TCP ports") {
                 if isProbing {
                     ProgressView("Checking common ports")
+                        .accessibilityLabel("Port check")
+                        .accessibilityValue("Checking common ports")
                 }
                 ForEach(HostFormatting.detailPorts, id: \.self) { port in
                     let status = portStates[port]
@@ -113,6 +139,8 @@ struct HostDetailView: View {
                 ShareLink(item: HostFormatting.hostShareSummary(host: host)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
+                .accessibilityLabel("Share host summary")
+                .accessibilityValue(host.ip)
                 Button {
                     copyTrigger.toggle()
                     #if os(iOS)
@@ -122,6 +150,8 @@ struct HostDetailView: View {
                     Label("Copy", systemImage: "doc.on.doc")
                 }
                 .sensoryFeedback(.success, trigger: copyTrigger)
+                .accessibilityLabel("Copy host summary")
+                .accessibilityValue(host.ip)
             }
         }
         .sheet(isPresented: $showWebPreview) {
@@ -153,6 +183,15 @@ struct HostDetailView: View {
             portStates = updated
         }
         isProbing = false
+    }
+
+    private var webPreviewAccessibilityValue: String {
+        switch (httpsOpen, httpOpen) {
+        case (true, true): return "HTTPS and HTTP available"
+        case (true, false): return "HTTPS available"
+        case (false, true): return "HTTP available"
+        default: return "Web ports open"
+        }
     }
 
     private func stateLabel(for status: PortStatus?) -> String {

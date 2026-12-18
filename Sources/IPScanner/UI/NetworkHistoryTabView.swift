@@ -11,10 +11,15 @@ struct NetworkHistoryTabView: View {
             List {
                 Section("Connection") {
                     LabeledContent("Status", value: connectionLabel)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Connection status")
+                        .accessibilityValue(connectionLabel)
                     if model.pathObserver.isExpensive {
                         Text("This connection is marked expensive.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .accessibilityLabel("Connection cost")
+                            .accessibilityValue("Expensive data connection")
                     }
                 }
 
@@ -41,19 +46,22 @@ struct NetworkHistoryTabView: View {
                         )
                     } else {
                         ForEach(model.savedScans) { scan in
+                            let summary = HostFormatting.scanSummaryLine(
+                                hostCount: scan.hosts.count,
+                                durationSeconds: scan.durationSeconds,
+                                subnet: scan.subnetCIDR
+                            )
                             NavigationLink(value: scan) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(scan.subnetCIDR)
                                         .font(.body.weight(.semibold))
-                                    Text(HostFormatting.scanSummaryLine(
-                                        hostCount: scan.hosts.count,
-                                        durationSeconds: scan.durationSeconds,
-                                        subnet: scan.subnetCIDR
-                                    ))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    Text(summary)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                 }
                             }
+                            .accessibilityLabel("Saved scan \(scan.subnetCIDR)")
+                            .accessibilityValue(summary)
                         }
                         .onDelete { offsets in
                             model.deleteScan(at: offsets)
@@ -68,6 +76,8 @@ struct NetworkHistoryTabView: View {
                         } label: {
                             Text("Clear scan history")
                         }
+                        .accessibilityLabel("Clear scan history")
+                        .accessibilityValue("Removes all saved scans")
                     }
                 }
             }
@@ -112,6 +122,11 @@ struct InterfaceCard: View {
             LabeledContent("CIDR", value: interface.cidr)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Interface \(interface.name)")
+        .accessibilityValue(
+            "Address \(interface.address), netmask \(interface.netmask), broadcast \(interface.broadcast), CIDR \(interface.cidr)"
+        )
     }
 }
 
@@ -131,17 +146,23 @@ struct SavedScanHostsView: View {
                 ShareLink(item: exportCSV()) {
                     Label("Share CSV", systemImage: "tablecells")
                 }
+                .accessibilityLabel("Share scan as CSV")
+                .accessibilityValue("Exports \(scan.hosts.count) hosts from \(scan.subnetCIDR)")
                 if let data = try? ScanHistoryStore.encode([scan]),
                    let text = String(data: data, encoding: .utf8)
                 {
                     ShareLink(item: text) {
                         Label("Share JSON", systemImage: "curlybraces")
                     }
+                    .accessibilityLabel("Share scan as JSON")
+                    .accessibilityValue("Exports \(scan.hosts.count) hosts from \(scan.subnetCIDR)")
                 }
             }
 
             Section {
                 TextField("Search", text: $query)
+                    .accessibilityLabel("Search saved scan hosts")
+                    .accessibilityValue(query.isEmpty ? "No filter" : query)
             }
 
             Section {
